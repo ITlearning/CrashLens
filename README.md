@@ -1,48 +1,50 @@
 # CrashLens
 
-Swift CLI that turns unsymbolicated iOS crash logs into structured RCA reports.
+심볼이 없는(unsymbolicated) iOS 크래시 로그를 구조화된 RCA 리포트로 변환하는 Swift CLI.
 
-Deterministic parsing + rule-based hypothesis scoring + optional LLM report generation. **LLM is optional — the tool is useful without it.**
+결정론적 파싱 + 룰 기반 가설 점수화 + 선택적 LLM 리포트 생성. **LLM은 선택 사항이며, LLM 없이도 유용합니다.**
 
-## Why
+> [English version below](#english)
 
-Crash triage is slow. Logs are long, context is scattered, and the "what happened → why → what to do next" loop depends on senior engineers. CrashLens automates the structured parts of that loop:
+## 왜 만들었나
 
-1. **Facts extraction** — parse crash logs and app logs into evidence with unique IDs
-2. **Hypothesis scoring** — rule-based scoring across 6 categories (memory, watchdog, OOM, concurrency, network, assertion)
-3. **Report generation** — markdown report ready for Jira/Slack, with optional LLM-powered structured JSON
+크래시 대응(triage)은 느립니다. 로그는 길고, 맥락은 흩어져 있고, "무슨 일이 일어났는가 -> 왜 -> 다음에 뭘 해야 하는가" 루프는 숙련된 엔지니어에게 집중됩니다. CrashLens는 이 루프의 구조화 가능한 부분을 자동화합니다:
+
+1. **사실 추출(Facts)** -- 크래시 로그와 앱 로그에서 고유 ID가 부여된 증거(Evidence)를 파싱
+2. **가설 점수화(Hypothesis)** -- 6개 카테고리(memory, watchdog, OOM, concurrency, network, assertion)에 대한 룰 기반 점수화
+3. **리포트 생성** -- Jira/Slack에 바로 붙일 수 있는 마크다운 리포트 + 선택적 LLM 구조화 JSON
 
 ```
-.crash + .log → [Parser] → [HypothesisEngine] → [Renderer] → report.md
-                                                     ↓
-                                              (optional LLM)
-                                                     ↓
-                                               report.json
+.crash + .log -> [Parser] -> [HypothesisEngine] -> [Renderer] -> report.md
+                                                        |
+                                                  (선택: LLM)
+                                                        |
+                                                   report.json
 ```
 
-## Install
+## 설치
 
 ```bash
 git clone https://github.com/YOUR_USERNAME/CrashLens.git
 cd CrashLens
 swift build -c release
-# Binary at .build/release/crashlens
+# 바이너리 위치: .build/release/crashlens
 ```
 
-Requires: macOS 14+, Swift 6
+요구 사항: macOS 14+, Swift 6
 
-## Usage
+## 사용법
 
-### Analyze a crash log
+### 크래시 로그 분석
 
 ```bash
-# Without LLM (deterministic only)
+# LLM 없이 (결정론적 분석만)
 crashlens analyze \
   --crash ./samples/crash_01.crash \
   --logs ./samples/app_01.log \
   --out ./out
 
-# With mock LLM
+# Mock LLM 사용
 crashlens analyze \
   --crash ./samples/crash_01.crash \
   --logs ./samples/app_01.log \
@@ -50,7 +52,7 @@ crashlens analyze \
   --llm mock
 ```
 
-**Output:**
+**출력 예시:**
 
 ```
 CrashLens v0.1.0
@@ -76,7 +78,7 @@ Output files:
 Done.
 ```
 
-### Run regression tests (eval)
+### 회귀 테스트 (eval)
 
 ```bash
 crashlens eval --suite ./golden --llm mock
@@ -96,76 +98,123 @@ PASS case_05_network_reconnect
 Results: 5 passed, 0 failed, 5 total
 ```
 
-### Options
+### 옵션
 
-| Option | Default | Description |
-|--------|---------|-------------|
-| `--crash` | required | Path to `.crash` file |
-| `--logs` | none | Path to app log file |
-| `--out` | `./out` | Output directory |
-| `--llm` | `none` | LLM mode: `none`, `mock` |
-| `--no-redact` | redact on | Disable PII masking |
+| 옵션 | 기본값 | 설명 |
+|------|--------|------|
+| `--crash` | 필수 | `.crash` 파일 경로 |
+| `--logs` | 없음 | 앱 로그 파일 경로 |
+| `--out` | `./out` | 출력 디렉토리 |
+| `--llm` | `none` | LLM 모드: `none`, `mock` |
+| `--no-redact` | 기본 켜짐 | 민감정보 마스킹 비활성화 |
 
-## Output Files
+## 출력 파일
 
-| File | LLM required | Description |
-|------|-------------|-------------|
-| `facts.json` | No | Extracted evidence with unique IDs (E*, F*, L*) |
-| `hypotheses.json` | No | Scored hypotheses with evidence references |
-| `report.md` | No | Human-readable report for Jira/Slack |
-| `report.json` | Yes (mock/provider) | LLM-generated structured RCA with next steps |
+| 파일 | LLM 필요 | 설명 |
+|------|----------|------|
+| `facts.json` | 아니오 | 고유 ID가 부여된 증거 (E*, F*, L*) |
+| `hypotheses.json` | 아니오 | 증거 참조가 포함된 점수화된 가설 |
+| `report.md` | 아니오 | Jira/Slack에 붙일 수 있는 사람이 읽을 수 있는 리포트 |
+| `report.json` | 예 (mock/provider) | LLM이 생성한 구조화된 RCA + 다음 액션 |
 
-## Architecture
+## 아키텍처
 
 ```
 Sources/
-  CrashLensCore/           # Library
-    Models/                 # Codable structs (Facts, Evidence, Hypothesis, Report)
+  CrashLensCore/           # 라이브러리
+    Models/                 # Codable 구조체 (Facts, Evidence, Hypothesis, Report)
     Parser/
-      CrashParser.swift     # .crash file → evidence (E*, F*)
-      LogParser.swift       # App logs → evidence (L*)
+      CrashParser.swift     # .crash 파일 -> 증거 (E*, F*)
+      LogParser.swift       # 앱 로그 -> 증거 (L*)
     Engine/
-      HypothesisEngine.swift # Rule-based scoring → hypotheses (H*)
+      HypothesisEngine.swift # 룰 기반 점수화 -> 가설 (H*)
     LLM/
-      LLMProvider.swift     # Protocol for LLM abstraction
-      MockProvider.swift    # Deterministic mock for testing/CI
+      LLMProvider.swift     # LLM 추상화 Protocol
+      MockProvider.swift    # 테스트/CI용 결정론적 mock
     Renderer/
-      MarkdownRenderer.swift # facts + hypotheses → report.md
+      MarkdownRenderer.swift # facts + hypotheses -> report.md
     Redaction/
-      Redactor.swift        # PII masking (paths, emails, tokens, IPs)
-    Pipeline.swift          # Orchestration
-  CrashLensCLI/            # Executable (analyze, eval commands)
+      Redactor.swift        # 민감정보 마스킹 (경로, 이메일, 토큰, IP)
+    Pipeline.swift          # 오케스트레이션
+  CrashLensCLI/            # 실행 파일 (analyze, eval 커맨드)
 ```
 
-### Pipeline Design
+### 파이프라인 설계 원칙
 
-The pipeline separates concerns so LLM is never the single point of failure:
+LLM이 단일 장애 지점(single point of failure)이 되지 않도록 관심사를 분리했습니다:
 
-- **Parser** (deterministic): extracts facts from crash/log text
-- **Redactor** (deterministic): masks PII before any output
-- **HypothesisEngine** (deterministic): scores root-cause candidates using rules
-- **MarkdownRenderer** (deterministic): generates report.md — always works
-- **LLMProvider** (optional): generates report.json — fails gracefully
+- **Parser** (결정론적): 크래시/로그 텍스트에서 사실을 추출
+- **Redactor** (결정론적): 출력 전 민감정보 마스킹
+- **HypothesisEngine** (결정론적): 룰 기반으로 원인 후보 점수화
+- **MarkdownRenderer** (결정론적): report.md 생성 -- 항상 동작
+- **LLMProvider** (선택적): report.json 생성 -- 실패 시 graceful fallback
 
-LLM receives only pre-extracted evidence (not raw logs), must output JSON with evidence ID references, and falls back to deterministic report on any failure.
+LLM은 원본 로그가 아닌 사전 추출된 증거(evidence)만 받고, evidence ID 참조가 포함된 JSON만 출력하며, 실패 시 결정론적 리포트로 폴백합니다.
 
-## Hypothesis Categories
+## 가설 카테고리
 
-| Category | Signals |
-|----------|---------|
+| 카테고리 | 시그널 |
+|----------|--------|
 | memory | EXC_BAD_ACCESS, SIGSEGV, KERN_INVALID_ADDRESS |
-| watchdog | 0x8badf00d termination, main thread hang |
-| oom | Jetsam, RESOURCE_LIMIT, memory warnings |
-| concurrency | Race conditions, reconnect during processing |
-| network | Connection timeout, reconnect storm |
-| assertion | SIGABRT, fatalError, precondition failure |
+| watchdog | 0x8badf00d 종료, 메인 스레드 행 |
+| oom | Jetsam, RESOURCE_LIMIT, 메모리 경고 |
+| concurrency | Race condition, 재연결 중 처리 경합 |
+| network | 연결 타임아웃, 재연결 폭주 |
+| assertion | SIGABRT, fatalError, precondition 실패 |
 
-## Testing
+## 테스트
 
 ```bash
-swift test           # 45 unit tests
-crashlens eval --suite ./golden --llm mock  # 5 golden set cases
+swift test                                    # 유닛 테스트 45개
+crashlens eval --suite ./golden --llm mock    # 골든셋 5개 케이스
 ```
+
+---
+
+<a id="english"></a>
+
+## English
+
+Swift CLI that turns unsymbolicated iOS crash logs into structured RCA reports.
+
+Deterministic parsing + rule-based hypothesis scoring + optional LLM report generation. **LLM is optional -- the tool is useful without it.**
+
+### Install
+
+```bash
+git clone https://github.com/YOUR_USERNAME/CrashLens.git
+cd CrashLens
+swift build -c release
+```
+
+Requires: macOS 14+, Swift 6
+
+### Quick Start
+
+```bash
+# Without LLM
+crashlens analyze --crash ./samples/crash_01.crash --logs ./samples/app_01.log --out ./out
+
+# With mock LLM
+crashlens analyze --crash ./samples/crash_01.crash --logs ./samples/app_01.log --out ./out --llm mock
+
+# Eval
+crashlens eval --suite ./golden --llm mock
+```
+
+### Pipeline
+
+```
+.crash + .log -> [Parser] -> [HypothesisEngine] -> [Renderer] -> report.md
+                                                        |
+                                                  (optional LLM)
+                                                        |
+                                                   report.json
+```
+
+- Parser, Redactor, HypothesisEngine, MarkdownRenderer are fully deterministic
+- LLM receives only pre-extracted evidence, outputs schema-constrained JSON, falls back gracefully on failure
+- 45 unit tests + 5 golden set eval cases
 
 ## License
 
