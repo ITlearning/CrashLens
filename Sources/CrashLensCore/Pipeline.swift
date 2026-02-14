@@ -1,0 +1,111 @@
+import Foundation
+
+public struct PipelineResult: Sendable {
+    public let facts: AnalysisFacts
+    public let hypotheses: HypothesisResult
+    public let report: LLMReport?
+    public let markdown: String
+}
+
+public struct Pipeline: Sendable {
+    public let llmProvider: (any LLMProvider)?
+    public let redact: Bool
+
+    public init(llmProvider: (any LLMProvider)? = nil, redact: Bool = true) {
+        self.llmProvider = llmProvider
+        self.redact = redact
+    }
+
+    public func run(crashPath: String, logPath: String?, outputDir: String) async throws -> PipelineResult {
+        // 1. Read crash file
+        let crashContent = try String(contentsOfFile: crashPath, encoding: .utf8)
+
+        // 2. Parse crash
+        let crashParser = CrashParser()
+        let parsedCrash = try crashParser.parse(crashContent)
+
+        // 3. Parse logs (if provided)
+        var logEvidence: [Evidence] = []
+        if let logPath, FileManager.default.fileExists(atPath: logPath) {
+            let logContent = try String(contentsOfFile: logPath, encoding: .utf8)
+            let logParser = LogParser()
+            logEvidence = logParser.parse(logContent)
+        }
+
+        // 4. Merge evidence
+        var allEvidence = parsedCrash.evidence + logEvidence
+
+        // 5. Redact if enabled
+        var notes = RedactionNotes(redacted: false, redactionRules: [])
+        if redact {
+            let redactor = Redactor()
+            let redactionResult = redactor.redact(allEvidence)
+            allEvidence = redactionResult.evidence
+            notes = redactionResult.notes
+        }
+
+        // 6. Build facts
+        let now = ISO8601DateFormatter().string(from: Date())
+        let facts = AnalysisFacts(
+            input: InputInfo(
+                crashFile: URL(fileURLWithPath: crashPath).lastPathComponent,
+                logFile: logPath.map { URL(fileURLWithPath: $0).lastPathComponent },
+                generatedAt: now
+            ),
+            crash: parsedCrash.crash,
+            evidence: allEvidence,
+            notes: notes
+        )
+
+        // 7. Run hypothesis engine
+        let engine = HypothesisEngine()
+        let hypotheses = engine.analyze(facts)
+
+        // 8. Render markdown (always)
+        let renderer = MarkdownRenderer()
+        let markdown = renderer.render(facts: facts, hypotheses: hypotheses)
+
+        // 9. LLM report (optional)
+        var llmReport: LLMReport? = nil
+        if let provider = llmProvider {
+            do {
+                llmReport = try await provider.generate(facts: facts, hypotheses: hypotheses)
+            } catch {
+                // Fallback: LLM failed, continue without report.json
+                llmReport = nil
+            }
+        }
+
+        // 10. Write outputs
+        let outputURL = URL(fileURLWithPath: outputDir)
+        try FileManager.default.createDirectory(at: outputURL, withIntermediateDirectories: true)
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+
+        // facts.json
+        let factsData = try encoder.encode(facts)
+        try factsData.write(to: outputURL.appendingPathComponent("facts.json"))
+
+        // hypotheses.json
+        let hypothesesData = try encoder.encode(hypotheses)
+        try hypothesesData.write(to: outputURL.appendingPathComponent("hypotheses.json"))
+
+        // report.md
+        try markdown.write(to: outputURL.appendingPathComponent("report.md"),
+                           atomically: true, encoding: .utf8)
+
+        // report.json (only if LLM succeeded)
+        if let report = llmReport {
+            let reportData = try encoder.encode(report)
+            try reportData.write(to: outputURL.appendingPathComponent("report.json"))
+        }
+
+        return PipelineResult(
+            facts: facts,
+            hypotheses: hypotheses,
+            report: llmReport,
+            markdown: markdown
+        )
+    }
+}
