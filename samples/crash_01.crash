@@ -1,0 +1,69 @@
+Incident Identifier: AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE
+CrashReporter Key:   abcdef1234567890abcdef1234567890abcdef12
+Hardware Model:      iPhone15,2
+Process:             MyStreamApp [1234]
+Path:                /private/var/containers/Bundle/Application/12345678-ABCD-EFGH-IJKL-123456789012/MyStreamApp.app/MyStreamApp
+Identifier:          com.example.mystreamapp
+Version:             2.5.1 (142)
+Code Type:           ARM-64 (Native)
+Role:                Foreground
+Parent Process:      launchd [1]
+Coalition:           com.example.mystreamapp [1234]
+
+Date/Time:           2026-02-14 15:30:45.1234 +0900
+Launch Time:         2026-02-14 15:25:00.0000 +0900
+OS Version:          iPhone OS 17.4 (21E219)
+Release Type:        User
+Baseband Version:    2.10.01
+Report Version:      104
+
+Exception Type:  EXC_BAD_ACCESS (SIGSEGV)
+Exception Subtype: KERN_INVALID_ADDRESS at 0x0000000000000010
+Exception Codes: 0x0000000000000001, 0x0000000000000010
+VM Region Info: 0x10 is not in any region.
+
+Triggered by Thread:  0
+
+Thread 0 name:
+Thread 0 Crashed:
+0   MyStreamApp                 0x0000000100a1b2c3 0x100000000 + 10597059
+1   MyStreamApp                 0x0000000100a1d4e5 0x100000000 + 10605797
+2   MyStreamApp                 0x0000000100a2f6a7 0x100000000 + 10679975
+3   libswiftCore.dylib          0x00000001a5678901 0x1a5600000 + 493825
+4   UIKitCore                   0x00000001a2345678 0x1a2000000 + 3430008
+5   UIKitCore                   0x00000001a2346789 0x1a2000000 + 3434377
+6   UIKitCore                   0x00000001a2200123 0x1a2000000 + 2097443
+7   CoreFoundation              0x00000001a1123456 0x1a1000000 + 1193046
+8   CoreFoundation              0x00000001a1124567 0x1a1000000 + 1197415
+9   GraphicsServices            0x00000001c3456789 0x1c3400000 + 358281
+10  UIKitCore                   0x00000001a2345000 0x1a2000000 + 3428352
+11  UIKitCore                   0x00000001a2345100 0x1a2000000 + 3428608
+12  libdyld.dylib               0x00000001a0012345 0x1a0000000 + 74565
+
+Thread 1 name:  com.apple.uikit.eventfetch-thread
+Thread 1:
+0   libsystem_kernel.dylib      0x00000001f1234567 0x1f1200000 + 214375
+1   libsystem_kernel.dylib      0x00000001f1234568 0x1f1200000 + 214376
+2   CoreFoundation              0x00000001a1100123 0x1a1000000 + 1048835
+3   CoreFoundation              0x00000001a1100456 0x1a1000000 + 1049686
+4   Foundation                  0x00000001a3456789 0x1a3400000 + 358281
+
+Thread 2:
+0   libsystem_kernel.dylib      0x00000001f1234567 0x1f1200000 + 214375
+1   libsystem_pthread.dylib     0x00000001f2345678 0x1f2300000 + 284280
+
+Thread 3 name:  com.apple.NSURLConnectionLoader
+Thread 3:
+0   libsystem_kernel.dylib      0x00000001f1234567 0x1f1200000 + 214375
+1   CFNetwork                   0x00000001a4567890 0x1a4500000 + 432272
+2   Foundation                  0x00000001a3456789 0x1a3400000 + 358281
+
+Thread 0 crashed with ARM Thread State (64-bit):
+    x0: 0x0000000000000010   x1: 0x0000000000000000   x2: 0x0000000000000001   x3: 0x0000000000000000
+
+Binary Images:
+0x100000000 - 0x100ffffff MyStreamApp arm64  <AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE> /private/var/containers/Bundle/Application/12345678-ABCD-EFGH-IJKL-123456789012/MyStreamApp.app/MyStreamApp
+0x1a1000000 - 0x1a1ffffff CoreFoundation arm64e  <11111111-2222-3333-4444-555555555555> /System/Library/Frameworks/CoreFoundation.framework/CoreFoundation
+0x1a2000000 - 0x1a2ffffff UIKitCore arm64e  <66666666-7777-8888-9999-AAAAAAAAAAAA> /System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore
+
+EOF
