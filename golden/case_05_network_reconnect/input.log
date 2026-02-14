@@ -1,0 +1,11 @@
+2026-02-14 20:00:01.100 [info] App launched
+2026-02-14 20:01:00.200 [stream] RTMP connection established
+2026-02-14 20:05:30.300 [network] Connection timeout after 30s
+2026-02-14 20:05:31.400 [stream] RTMP reconnect start
+2026-02-14 20:05:32.500 [stream] RTMP reconnect success
+2026-02-14 20:06:45.600 [network] Connection timeout after 30s
+2026-02-14 20:06:46.700 [stream] RTMP reconnect start
+2026-02-14 20:06:47.800 [stream] RTMP reconnect success
+2026-02-14 20:07:50.900 [network] Connection timeout after 30s
+2026-02-14 20:07:51.100 [stream] RTMP reconnect start
+2026-02-14 20:07:52.200 [error] Encoder buffer access violation during reconnect

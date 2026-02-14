@@ -1,0 +1,20 @@
+Incident Identifier: 33333333-3333-3333-3333-333333333333
+Hardware Model:      iPhone14,2
+Process:             StreamApp [3456]
+Identifier:          com.example.streamapp
+Version:             4.0.1 (310)
+OS Version:          iPhone OS 17.3 (21D50)
+
+Exception Type:  EXC_CRASH (SIGKILL)
+Exception Codes: 0x0000000000000000, 0x0000000000000000
+Termination Reason: Namespace SPRINGBOARD, Code 0x8badf00d
+Triggered by Thread:  0
+
+Thread 0 name:  main
+Thread 0 Crashed:
+0   libsystem_kernel.dylib      0x00000001f1234567 0x1f1200000 + 214375
+1   libsystem_kernel.dylib      0x00000001f1234568 0x1f1200000 + 214376
+2   CoreFoundation              0x00000001a1100123 0x1a1000000 + 1048835
+3   StreamApp                   0x0000000100d11111 0x100000000 + 13697297
+4   StreamApp                   0x0000000100d22222 0x100000000 + 13767202
+5   UIKitCore                   0x00000001a2345678 0x1a2000000 + 3430008

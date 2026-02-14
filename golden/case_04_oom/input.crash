@@ -1,0 +1,17 @@
+Incident Identifier: 44444444-4444-4444-4444-444444444444
+Hardware Model:      iPhone13,2
+Process:             PhotoApp [7890]
+Identifier:          com.example.photoapp
+Version:             2.3.0 (150)
+OS Version:          iPhone OS 17.1 (21B74)
+
+Exception Type:  EXC_RESOURCE
+Exception Subtype: MEMORY
+Termination Reason: Namespace JETSAM, Code 0x0000000000000006
+Triggered by Thread:  0
+
+Thread 0 Crashed:
+0   PhotoApp                    0x0000000100e11111 0x100000000 + 14746897
+1   PhotoApp                    0x0000000100e22222 0x100000000 + 14816802
+2   PhotoApp                    0x0000000100e33333 0x100000000 + 14886707
+3   UIKitCore                   0x00000001a2345678 0x1a2000000 + 3430008

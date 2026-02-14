@@ -1,0 +1,18 @@
+Incident Identifier: 11111111-1111-1111-1111-111111111111
+Hardware Model:      iPhone14,5
+Process:             VideoPlayer [5678]
+Identifier:          com.example.videoplayer
+Version:             3.1.0 (200)
+OS Version:          iPhone OS 17.2 (21C62)
+
+Exception Type:  EXC_BAD_ACCESS (SIGSEGV)
+Exception Subtype: KERN_INVALID_ADDRESS at 0x0000000000000020
+Triggered by Thread:  0
+
+Thread 0 Crashed:
+0   VideoPlayer                 0x0000000100b11111 0x100000000 + 11600145
+1   VideoPlayer                 0x0000000100b22222 0x100000000 + 11670050
+2   VideoPlayer                 0x0000000100b33333 0x100000000 + 11739955
+3   AVFoundation                0x00000001b1111111 0x1b1000000 + 1118481
+4   CoreMedia                   0x00000001b2222222 0x1b2000000 + 2236962
+5   UIKitCore                   0x00000001a2345678 0x1a2000000 + 3430008

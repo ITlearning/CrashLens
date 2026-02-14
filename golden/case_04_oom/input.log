@@ -1,0 +1,4 @@
+2026-02-14 11:00:01.100 [info] App launched
+2026-02-14 11:02:00.200 [memory] didReceiveMemoryWarning
+2026-02-14 11:02:30.300 [memory] didReceiveMemoryWarning
+2026-02-14 11:03:00.400 [error] Image cache exceeded 500MB

@@ -1,0 +1,3 @@
+2026-02-14 10:00:01.100 [info] App launched
+2026-02-14 10:00:05.200 [stream] Video playback started
+2026-02-14 10:01:30.300 [error] Decoder returned nil frame

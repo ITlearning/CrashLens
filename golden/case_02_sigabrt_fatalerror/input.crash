@@ -1,0 +1,19 @@
+Incident Identifier: 22222222-2222-2222-2222-222222222222
+Hardware Model:      iPhone15,3
+Process:             ChatApp [9012]
+Identifier:          com.example.chatapp
+Version:             1.5.2 (88)
+OS Version:          iPhone OS 17.4 (21E219)
+
+Exception Type:  EXC_CRASH (SIGABRT)
+Exception Codes: 0x0000000000000000, 0x0000000000000000
+Triggered by Thread:  0
+
+Thread 0 Crashed:
+0   libsystem_kernel.dylib      0x00000001f1234567 0x1f1200000 + 214375
+1   libsystem_pthread.dylib     0x00000001f2345678 0x1f2300000 + 284280
+2   libsystem_c.dylib           0x00000001f3456789 0x1f3400000 + 358281
+3   libswiftCore.dylib          0x00000001a5111111 0x1a5000000 + 1118481
+4   ChatApp                     0x0000000100c11111 0x100000000 + 12652817
+5   ChatApp                     0x0000000100c22222 0x100000000 + 12722722
+6   UIKitCore                   0x00000001a2345678 0x1a2000000 + 3430008

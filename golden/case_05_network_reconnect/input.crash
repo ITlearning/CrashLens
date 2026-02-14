@@ -1,0 +1,23 @@
+Incident Identifier: 55555555-5555-5555-5555-555555555555
+Hardware Model:      iPhone15,2
+Process:             LiveStream [2345]
+Identifier:          com.example.livestream
+Version:             5.0.0 (400)
+OS Version:          iPhone OS 17.4 (21E219)
+
+Exception Type:  EXC_BAD_ACCESS (SIGSEGV)
+Exception Subtype: KERN_INVALID_ADDRESS at 0x0000000000000008
+Triggered by Thread:  3
+
+Thread 0 name:  main
+Thread 0:
+0   libsystem_kernel.dylib      0x00000001f1234567 0x1f1200000 + 214375
+1   CoreFoundation              0x00000001a1100123 0x1a1000000 + 1048835
+2   UIKitCore                   0x00000001a2345678 0x1a2000000 + 3430008
+
+Thread 3 name:  com.example.livestream.encoder
+Thread 3 Crashed:
+0   LiveStream                  0x0000000100f11111 0x100000000 + 15798545
+1   LiveStream                  0x0000000100f22222 0x100000000 + 15868450
+2   LiveStream                  0x0000000100f33333 0x100000000 + 15938355
+3   libsystem_pthread.dylib     0x00000001f2345678 0x1f2300000 + 284280

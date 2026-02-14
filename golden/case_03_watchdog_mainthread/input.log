@@ -1,0 +1,3 @@
+2026-02-14 09:00:01.100 [info] App launched
+2026-02-14 09:05:00.200 [stream] Synchronous file write on main thread started
+2026-02-14 09:05:20.300 [warning] Main thread blocked for 20s
