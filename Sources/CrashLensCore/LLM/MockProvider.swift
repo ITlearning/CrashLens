@@ -4,7 +4,7 @@ public struct MockProvider: LLMProvider, Sendable {
 
     public init() {}
 
-    public func generate(facts: AnalysisFacts, hypotheses: HypothesisResult, rawText: String) async throws -> LLMReport {
+    public func generate(facts: AnalysisFacts, hypotheses: HypothesisResult, rawText _: String) async throws -> LLMReport {
         let topHypotheses = hypotheses.hypotheses.prefix(3).map { h in
             ReportHypothesis(
                 hypothesisID: h.id,
