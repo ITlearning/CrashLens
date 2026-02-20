@@ -1,0 +1,14 @@
+Crashed: com.shoplive.hls.playback.background
+0  ShopLiveHLSPlayerSDK           0x850c __swift_memcpy24_4 + 15420
+1  ShopLiveHLSPlayerSDK           0x8048 __swift_memcpy24_4 + 14200
+2  ShopLiveHLSPlayerSDK           0x16008 block_destroy_helper.6 + 31756
+3  libdispatch.dylib              0x1b584 _dispatch_client_callout + 16
+4  libdispatch.dylib              0x6560 _dispatch_continuation_pop + 596
+5  libdispatch.dylib              0x19348 _dispatch_source_latch_and_call + 396
+6  libdispatch.dylib              0x18020 _dispatch_source_invoke + 844
+7  libdispatch.dylib              0xa138 _dispatch_lane_serial_drain + 332
+8  libdispatch.dylib              0xadac _dispatch_lane_invoke + 388
+9  libdispatch.dylib              0x151dc _dispatch_root_queue_drain_deferred_wlh + 292
+10 libdispatch.dylib              0x14a60 _dispatch_workloop_worker_thread + 540
+11 libsystem_pthread.dylib        0xa0c _pthread_wqthread + 292
+12 libsystem_pthread.dylib        0xaac start_wqthread + 8

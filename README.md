@@ -44,12 +44,38 @@ crashlens analyze \
   --logs ./samples/app_01.log \
   --out ./out
 
-# Mock LLM 사용
-crashlens analyze \
+# Claude
+ANTHROPIC_API_KEY=sk-ant-... crashlens analyze \
   --crash ./samples/crash_01.crash \
   --logs ./samples/app_01.log \
   --out ./out \
-  --llm mock
+  --llm claude
+
+# Gemini
+GEMINI_API_KEY=AIza... crashlens analyze \
+  --crash ./samples/crash_01.crash \
+  --out ./out \
+  --llm gemini
+
+# OpenAI (모델 지정 가능)
+OPENAI_API_KEY=sk-... crashlens analyze \
+  --crash ./samples/crash_01.crash \
+  --out ./out \
+  --llm openai \
+  --model gpt-4o
+
+# API 키를 플래그로 직접 전달
+crashlens analyze \
+  --crash ./samples/crash_01.crash \
+  --out ./out \
+  --llm claude \
+  --api-key sk-ant-...
+
+# 부분 크래시 조각도 분석 가능 (LLM이 raw text에서 추론)
+crashlens analyze \
+  --crash ./samples/shoplive_fragment.crash \
+  --out ./out \
+  --llm claude
 ```
 
 **출력 예시:**
@@ -58,7 +84,7 @@ crashlens analyze \
 CrashLens v0.1.0
 Analyzing: ./samples/crash_01.crash
 Logs: ./samples/app_01.log
-LLM: mock
+LLM: claude
 Redaction: enabled
 Output: ./out
 ---
@@ -105,8 +131,18 @@ Results: 5 passed, 0 failed, 5 total
 | `--crash` | 필수 | `.crash` 파일 경로 |
 | `--logs` | 없음 | 앱 로그 파일 경로 |
 | `--out` | `./out` | 출력 디렉토리 |
-| `--llm` | `none` | LLM 모드: `none`, `mock` |
+| `--llm` | `none` | LLM 모드: `none`, `mock`, `claude`, `gemini`, `openai` |
+| `--api-key` | 없음 | API 키 (없으면 환경변수 사용) |
+| `--model` | provider 기본값 | 모델 오버라이드 (예: `gpt-5.2-codex`, `claude-opus-4-6`) |
 | `--no-redact` | 기본 켜짐 | 민감정보 마스킹 비활성화 |
+
+**LLM별 환경변수:**
+
+| LLM | 환경변수 | 기본 모델 |
+|-----|----------|-----------|
+| `claude` | `ANTHROPIC_API_KEY` | `claude-sonnet-4-6` |
+| `gemini` | `GEMINI_API_KEY` | `gemini-2.0-flash` |
+| `openai` | `OPENAI_API_KEY` | `gpt-4o` |
 
 ## 출력 파일
 
@@ -149,7 +185,7 @@ LLM이 단일 장애 지점(single point of failure)이 되지 않도록 관심�
 - **MarkdownRenderer** (결정론적): report.md 생성 -- 항상 동작
 - **LLMProvider** (선택적): report.json 생성 -- 실패 시 graceful fallback
 
-LLM은 원본 로그가 아닌 사전 추출된 증거(evidence)만 받고, evidence ID 참조가 포함된 JSON만 출력하며, 실패 시 결정론적 리포트로 폴백합니다.
+LLM은 사전 추출된 증거(evidence)와 raw 크래시 텍스트를 함께 받아 파서가 뽑지 못한 정보도 추론합니다. evidence ID 참조가 포함된 JSON만 출력하며, 실패 시 결정론적 리포트로 폴백합니다.
 
 ## 가설 카테고리
 
@@ -165,7 +201,7 @@ LLM은 원본 로그가 아닌 사전 추출된 증거(evidence)만 받고, evid
 ## 테스트
 
 ```bash
-swift test                                    # 유닛 테스트 45개
+swift test                                    # 유닛 테스트 53개
 crashlens eval --suite ./golden --llm mock    # 골든셋 5개 케이스
 ```
 
@@ -195,12 +231,33 @@ Requires: macOS 14+, Swift 6
 # Without LLM
 crashlens analyze --crash ./samples/crash_01.crash --logs ./samples/app_01.log --out ./out
 
-# With mock LLM
-crashlens analyze --crash ./samples/crash_01.crash --logs ./samples/app_01.log --out ./out --llm mock
+# Claude
+ANTHROPIC_API_KEY=sk-ant-... crashlens analyze --crash my.crash --out ./out --llm claude
+
+# Gemini
+GEMINI_API_KEY=AIza... crashlens analyze --crash my.crash --out ./out --llm gemini
+
+# OpenAI (with model override)
+OPENAI_API_KEY=sk-... crashlens analyze --crash my.crash --out ./out --llm openai --model gpt-5.2-codex
+
+# Partial crash fragment -- LLM reasons from raw text even without full format
+crashlens analyze --crash fragment.crash --out ./out --llm claude
 
 # Eval
 crashlens eval --suite ./golden --llm mock
 ```
+
+### Options
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `--crash` | required | Path to `.crash` file |
+| `--logs` | none | Path to app log file |
+| `--out` | `./out` | Output directory |
+| `--llm` | `none` | LLM mode: `none`, `mock`, `claude`, `gemini`, `openai` |
+| `--api-key` | none | API key (falls back to env var) |
+| `--model` | provider default | Model override (e.g. `gpt-5.2-codex`, `claude-opus-4-6`) |
+| `--no-redact` | on | Disable PII redaction |
 
 ### Pipeline
 
@@ -213,8 +270,9 @@ crashlens eval --suite ./golden --llm mock
 ```
 
 - Parser, Redactor, HypothesisEngine, MarkdownRenderer are fully deterministic
-- LLM receives only pre-extracted evidence, outputs schema-constrained JSON, falls back gracefully on failure
-- 45 unit tests + 5 golden set eval cases
+- LLM receives pre-extracted evidence **and** raw crash text — can reason beyond what the parser extracted
+- Supports Claude, Gemini, OpenAI (URLSession only, no external SDKs)
+- 53 unit tests + 5 golden set eval cases
 
 ## License
 
