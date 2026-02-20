@@ -23,6 +23,9 @@ struct AnalyzeCommand: AsyncParsableCommand {
     @Option(name: .long, help: "API key (or set ANTHROPIC_API_KEY / GEMINI_API_KEY / OPENAI_API_KEY)")
     var apiKey: String?
 
+    @Option(name: .long, help: "Model override (e.g. gpt-5.2-codex, claude-opus-4-6, gemini-2.0-flash)")
+    var model: String?
+
     @Flag(name: .long, inversion: .prefixedNo, help: "Enable PII redaction (default: true)")
     var redact: Bool = true
 
@@ -76,13 +79,13 @@ struct AnalyzeCommand: AsyncParsableCommand {
             return MockProvider()
         case "claude":
             let key = try resolveAPIKey(envVar: "ANTHROPIC_API_KEY")
-            return ClaudeProvider(apiKey: key)
+            return ClaudeProvider(apiKey: key, model: model ?? "claude-sonnet-4-6")
         case "gemini":
             let key = try resolveAPIKey(envVar: "GEMINI_API_KEY")
-            return GeminiProvider(apiKey: key)
+            return GeminiProvider(apiKey: key, model: model ?? "gemini-2.0-flash")
         case "openai":
             let key = try resolveAPIKey(envVar: "OPENAI_API_KEY")
-            return OpenAIProvider(apiKey: key)
+            return OpenAIProvider(apiKey: key, model: model ?? "gpt-4o")
         default:
             throw ValidationError("Unknown LLM: \(llm). Use none, mock, claude, gemini, or openai.")
         }
