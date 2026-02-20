@@ -26,16 +26,20 @@ public struct Pipeline: Sendable {
 
         // 3. Parse logs (if provided)
         var logEvidence: [Evidence] = []
+        var logContent: String = ""
         if let logPath, FileManager.default.fileExists(atPath: logPath) {
-            let logContent = try String(contentsOfFile: logPath, encoding: .utf8)
+            logContent = try String(contentsOfFile: logPath, encoding: .utf8)
             let logParser = LogParser()
             logEvidence = logParser.parse(logContent)
         }
 
-        // 4. Merge evidence
+        // 4. Combine raw text for LLM
+        let rawText = logContent.isEmpty ? crashContent : crashContent + "\n\n--- App Log ---\n" + logContent
+
+        // 5. Merge evidence
         var allEvidence = parsedCrash.evidence + logEvidence
 
-        // 5. Redact if enabled
+        // 6. Redact if enabled
         var notes = RedactionNotes(redacted: false, redactionRules: [])
         if redact {
             let redactor = Redactor()
@@ -44,7 +48,7 @@ public struct Pipeline: Sendable {
             notes = redactionResult.notes
         }
 
-        // 6. Build facts
+        // 7. Build facts
         let now = ISO8601DateFormatter().string(from: Date())
         let facts = AnalysisFacts(
             input: InputInfo(
@@ -57,45 +61,41 @@ public struct Pipeline: Sendable {
             notes: notes
         )
 
-        // 7. Run hypothesis engine
+        // 8. Run hypothesis engine
         let engine = HypothesisEngine()
         let hypotheses = engine.analyze(facts)
 
-        // 8. Render markdown (always)
+        // 9. Render markdown (always)
         let renderer = MarkdownRenderer()
         let markdown = renderer.render(facts: facts, hypotheses: hypotheses)
 
-        // 9. LLM report (optional)
+        // 10. LLM report (optional)
         var llmReport: LLMReport? = nil
         if let provider = llmProvider {
             do {
-                llmReport = try await provider.generate(facts: facts, hypotheses: hypotheses, rawText: crashContent)
+                llmReport = try await provider.generate(facts: facts, hypotheses: hypotheses, rawText: rawText)
             } catch {
                 // Fallback: LLM failed, continue without report.json
                 llmReport = nil
             }
         }
 
-        // 10. Write outputs
+        // 11. Write outputs
         let outputURL = URL(fileURLWithPath: outputDir)
         try FileManager.default.createDirectory(at: outputURL, withIntermediateDirectories: true)
 
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
 
-        // facts.json
         let factsData = try encoder.encode(facts)
         try factsData.write(to: outputURL.appendingPathComponent("facts.json"))
 
-        // hypotheses.json
         let hypothesesData = try encoder.encode(hypotheses)
         try hypothesesData.write(to: outputURL.appendingPathComponent("hypotheses.json"))
 
-        // report.md
         try markdown.write(to: outputURL.appendingPathComponent("report.md"),
                            atomically: true, encoding: .utf8)
 
-        // report.json (only if LLM succeeded)
         if let report = llmReport {
             let reportData = try encoder.encode(report)
             try reportData.write(to: outputURL.appendingPathComponent("report.json"))
