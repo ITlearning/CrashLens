@@ -29,7 +29,7 @@ private func sampleHypotheses() -> HypothesisResult {
 
 @Test func mockProviderReturnsValidReport() async throws {
     let provider = MockProvider()
-    let report = try await provider.generate(facts: sampleFacts(), hypotheses: sampleHypotheses())
+    let report = try await provider.generate(facts: sampleFacts(), hypotheses: sampleHypotheses(), rawText: "raw crash text")
     #expect(!report.summary.isEmpty)
     #expect(!report.topHypotheses.isEmpty)
     #expect(!report.nextSteps.isEmpty)
@@ -40,7 +40,7 @@ private func sampleHypotheses() -> HypothesisResult {
     let facts = sampleFacts()
     let hypotheses = sampleHypotheses()
     let provider = MockProvider()
-    let report = try await provider.generate(facts: facts, hypotheses: hypotheses)
+    let report = try await provider.generate(facts: facts, hypotheses: hypotheses, rawText: "raw crash text")
     let validEvidenceIDs = Set(facts.evidence.map(\.id))
     let validHypothesisIDs = Set(hypotheses.hypotheses.map(\.id))
     let allValidIDs = validEvidenceIDs.union(validHypothesisIDs)
@@ -57,7 +57,7 @@ private func sampleHypotheses() -> HypothesisResult {
 
 @Test func mockProviderUsesTopHypotheses() async throws {
     let provider = MockProvider()
-    let report = try await provider.generate(facts: sampleFacts(), hypotheses: sampleHypotheses())
+    let report = try await provider.generate(facts: sampleFacts(), hypotheses: sampleHypotheses(), rawText: "raw crash text")
     // Should include at least the top hypothesis
     #expect(report.topHypotheses.contains { $0.hypothesisID == "H1" })
 }

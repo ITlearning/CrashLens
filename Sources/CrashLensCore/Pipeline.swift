@@ -69,7 +69,7 @@ public struct Pipeline: Sendable {
         var llmReport: LLMReport? = nil
         if let provider = llmProvider {
             do {
-                llmReport = try await provider.generate(facts: facts, hypotheses: hypotheses)
+                llmReport = try await provider.generate(facts: facts, hypotheses: hypotheses, rawText: crashContent)
             } catch {
                 // Fallback: LLM failed, continue without report.json
                 llmReport = nil
