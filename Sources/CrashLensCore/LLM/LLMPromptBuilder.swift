@@ -12,6 +12,12 @@ public struct LLMPromptBuilder: Sendable {
         hypotheses: HypothesisResult,
         rawText: String
     ) -> (system: String, user: String) {
+        let hasStructuredData = !hypotheses.hypotheses.isEmpty || !facts.evidence.isEmpty
+
+        let idRule = hasStructuredData
+            ? "- Only use hypothesis IDs and evidence IDs that appear in the structured data above."
+            : "- No structured IDs are available. Generate your own IDs: use H1, H2… for hypotheses and F1, F2… for stack frames you identify."
+
         let systemPrompt = """
         You are an iOS crash analyst. Analyze the provided crash log and return a JSON report.
 
@@ -20,7 +26,7 @@ public struct LLMPromptBuilder: Sendable {
           "version": "0.1",
           "summary": "<one sentence summary of the crash cause>",
           "topHypotheses": [
-            {"hypothesisID": "<existing H* ID>", "confidence": "high|medium|low", "evidenceIDs": ["<existing E*, F*, or L* IDs>"]}
+            {"hypothesisID": "<H* ID>", "confidence": "high|medium|low", "evidenceIDs": ["<E*, F*, or L* IDs>"]}
           ],
           "nextSteps": [
             {"action": "<short_action_name>", "detail": "<what to do>", "why": "<why this helps>", "evidenceIDs": ["<IDs>"]}
@@ -29,21 +35,26 @@ public struct LLMPromptBuilder: Sendable {
         }
 
         Rules:
-        - Only use hypothesis IDs and evidence IDs that exist in the structured data.
+        \(idRule)
         - If raw crash text is incomplete, reason from what is available.
+        - Always populate topHypotheses and nextSteps with at least one entry if possible.
         - Return valid JSON only. No markdown code blocks.
         """
 
         var lines: [String] = []
 
-        lines.append("## Hypotheses")
-        for h in hypotheses.hypotheses {
-            lines.append("- \(h.id) [\(h.category.rawValue), score=\(String(format: "%.2f", h.score))]: \(h.title)")
+        if !hypotheses.hypotheses.isEmpty {
+            lines.append("## Hypotheses")
+            for h in hypotheses.hypotheses {
+                lines.append("- \(h.id) [\(h.category.rawValue), score=\(String(format: "%.2f", h.score))]: \(h.title)")
+            }
         }
 
-        lines.append("\n## Evidence")
-        for e in facts.evidence {
-            lines.append("- \(e.id) [\(e.type.rawValue)]: \(e.text)")
+        if !facts.evidence.isEmpty {
+            lines.append("\n## Evidence")
+            for e in facts.evidence {
+                lines.append("- \(e.id) [\(e.type.rawValue)]: \(e.text)")
+            }
         }
 
         lines.append("\n## Raw Crash Log")
