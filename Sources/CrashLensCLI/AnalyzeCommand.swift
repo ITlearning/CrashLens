@@ -17,41 +17,30 @@ struct AnalyzeCommand: AsyncParsableCommand {
     @Option(name: .long, help: "Output directory (default: ./out)")
     var out: String = "./out"
 
-    @Option(name: .long, help: "LLM mode: none, mock")
+    @Option(name: .long, help: "LLM mode: none, mock, claude, gemini, openai")
     var llm: String = "none"
+
+    @Option(name: .long, help: "API key (or set ANTHROPIC_API_KEY / GEMINI_API_KEY / OPENAI_API_KEY)")
+    var apiKey: String?
 
     @Flag(name: .long, inversion: .prefixedNo, help: "Enable PII redaction (default: true)")
     var redact: Bool = true
 
     func run() async throws {
-        // Validate crash file exists
         guard FileManager.default.fileExists(atPath: crash) else {
             throw ValidationError("Crash file not found: \(crash)")
         }
-
-        // Validate log file exists (if provided)
         if let logs, !FileManager.default.fileExists(atPath: logs) {
             throw ValidationError("Log file not found: \(logs)")
         }
 
-        // Select LLM provider
-        let provider: (any LLMProvider)?
-        switch llm.lowercased() {
-        case "none":
-            provider = nil
-        case "mock":
-            provider = MockProvider()
-        default:
-            throw ValidationError("Unknown LLM mode: \(llm). Use 'none' or 'mock'.")
-        }
+        let provider: (any LLMProvider)? = try resolveProvider()
 
         let pipeline = Pipeline(llmProvider: provider, redact: redact)
 
         print("CrashLens v\(CrashLensCore.version)")
         print("Analyzing: \(crash)")
-        if let logs {
-            print("Logs: \(logs)")
-        }
+        if let logs { print("Logs: \(logs)") }
         print("LLM: \(llm)")
         print("Redaction: \(redact ? "enabled" : "disabled")")
         print("Output: \(out)")
@@ -63,7 +52,6 @@ struct AnalyzeCommand: AsyncParsableCommand {
             outputDir: out
         )
 
-        // Summary
         print("Exception: \(result.facts.crash.exceptionType ?? "unknown")")
         print("Triggered Thread: \(result.facts.crash.triggeredThread.map(String.init) ?? "unknown")")
         print("Evidence count: \(result.facts.evidence.count)")
@@ -76,9 +64,33 @@ struct AnalyzeCommand: AsyncParsableCommand {
         print("  facts.json")
         print("  hypotheses.json")
         print("  report.md")
-        if result.report != nil {
-            print("  report.json")
-        }
+        if result.report != nil { print("  report.json") }
         print("Done.")
+    }
+
+    private func resolveProvider() throws -> (any LLMProvider)? {
+        switch llm.lowercased() {
+        case "none":
+            return nil
+        case "mock":
+            return MockProvider()
+        case "claude":
+            let key = try resolveAPIKey(envVar: "ANTHROPIC_API_KEY")
+            return ClaudeProvider(apiKey: key)
+        case "gemini":
+            let key = try resolveAPIKey(envVar: "GEMINI_API_KEY")
+            return GeminiProvider(apiKey: key)
+        case "openai":
+            let key = try resolveAPIKey(envVar: "OPENAI_API_KEY")
+            return OpenAIProvider(apiKey: key)
+        default:
+            throw ValidationError("Unknown LLM: \(llm). Use none, mock, claude, gemini, or openai.")
+        }
+    }
+
+    private func resolveAPIKey(envVar: String) throws -> String {
+        if let key = apiKey, !key.isEmpty { return key }
+        if let key = ProcessInfo.processInfo.environment[envVar], !key.isEmpty { return key }
+        throw ValidationError("No API key for \(llm). Pass --api-key or set \(envVar).")
     }
 }
