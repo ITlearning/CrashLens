@@ -7,7 +7,7 @@ struct CrashLensCommand: AsyncParsableCommand {
         commandName: "crashlens",
         abstract: "Crash log triage automation: deterministic parsing + rule-based hypotheses + optional LLM reports.",
         version: CrashLensCore.version,
-        subcommands: [AnalyzeCommand.self, EvalCommand.self],
+        subcommands: [AnalyzeCommand.self, EvalCommand.self, InitCommand.self],
         defaultSubcommand: AnalyzeCommand.self
     )
 }
