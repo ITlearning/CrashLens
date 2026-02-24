@@ -30,6 +30,14 @@ struct AnalyzeCommand: AsyncParsableCommand {
     var redact: Bool = true
 
     func run() async throws {
+        // Apply defaultLLM from config if --llm was not explicitly passed
+        var effectiveLLM = llm
+        if effectiveLLM == "none",
+           let config = try? CrashLensConfig.load(),
+           let def = config.defaultLLM, !def.isEmpty {
+            effectiveLLM = def
+        }
+
         guard FileManager.default.fileExists(atPath: crash) else {
             throw ValidationError("Crash file not found: \(crash)")
         }
@@ -37,14 +45,14 @@ struct AnalyzeCommand: AsyncParsableCommand {
             throw ValidationError("Log file not found: \(logs)")
         }
 
-        let provider: (any LLMProvider)? = try resolveProvider()
+        let provider: (any LLMProvider)? = try resolveProvider(llm: effectiveLLM)
 
         let pipeline = Pipeline(llmProvider: provider, redact: redact)
 
         print("CrashLens v\(CrashLensCore.version)")
         print("Analyzing: \(crash)")
         if let logs { print("Logs: \(logs)") }
-        print("LLM: \(llm)")
+        print("LLM: \(effectiveLLM)")
         print("Redaction: \(redact ? "enabled" : "disabled")")
         print("Output: \(out)")
         print("---")
@@ -71,29 +79,31 @@ struct AnalyzeCommand: AsyncParsableCommand {
         print("Done.")
     }
 
-    private func resolveProvider() throws -> (any LLMProvider)? {
-        switch llm.lowercased() {
+    private func resolveProvider(llm effectiveLLM: String) throws -> (any LLMProvider)? {
+        switch effectiveLLM.lowercased() {
         case "none":
             return nil
         case "mock":
             return MockProvider()
         case "claude":
-            let key = try resolveAPIKey(envVar: "ANTHROPIC_API_KEY")
+            let key = try resolveAPIKey(envVar: "ANTHROPIC_API_KEY", llm: effectiveLLM)
             return ClaudeProvider(apiKey: key, model: model ?? "claude-sonnet-4-6")
         case "gemini":
-            let key = try resolveAPIKey(envVar: "GEMINI_API_KEY")
+            let key = try resolveAPIKey(envVar: "GEMINI_API_KEY", llm: effectiveLLM)
             return GeminiProvider(apiKey: key, model: model ?? "gemini-2.0-flash")
         case "openai":
-            let key = try resolveAPIKey(envVar: "OPENAI_API_KEY")
+            let key = try resolveAPIKey(envVar: "OPENAI_API_KEY", llm: effectiveLLM)
             return OpenAIProvider(apiKey: key, model: model ?? "gpt-4o")
         default:
-            throw ValidationError("Unknown LLM: \(llm). Use none, mock, claude, gemini, or openai.")
+            throw ValidationError("Unknown LLM: \(effectiveLLM). Use none, mock, claude, gemini, or openai.")
         }
     }
 
-    private func resolveAPIKey(envVar: String) throws -> String {
+    private func resolveAPIKey(envVar: String, llm effectiveLLM: String) throws -> String {
         if let key = apiKey, !key.isEmpty { return key }
         if let key = ProcessInfo.processInfo.environment[envVar], !key.isEmpty { return key }
-        throw ValidationError("No API key for \(llm). Pass --api-key or set \(envVar).")
+        if let config = try? CrashLensConfig.load(),
+           let key = config.key(for: effectiveLLM), !key.isEmpty { return key }
+        throw ValidationError("No API key for \(effectiveLLM). Run `crashlens init` or set \(envVar).")
     }
 }
