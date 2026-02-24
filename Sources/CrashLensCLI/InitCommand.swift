@@ -37,7 +37,7 @@ struct InitCommand: AsyncParsableCommand {
                 currentKey = config.openaiKey
             }
 
-            let maskedCurrent = currentKey.map { mask($0) }
+            let maskedCurrent = currentKey.map { CrashLensConfig.mask($0) }
             let prompt = maskedCurrent != nil
                 ? "API key [\(maskedCurrent!), Enter to keep]: "
                 : "API key (or set \(envVar) env var): "
@@ -69,10 +69,5 @@ struct InitCommand: AsyncParsableCommand {
         if options.contains(input) { return input }
         if let current { return current }
         return options[0]
-    }
-
-    private func mask(_ key: String) -> String {
-        guard key.count > 8 else { return "****" }
-        return String(key.prefix(4)) + "****" + String(key.suffix(4))
     }
 }

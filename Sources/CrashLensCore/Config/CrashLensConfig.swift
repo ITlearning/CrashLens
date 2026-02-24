@@ -22,6 +22,11 @@ public struct CrashLensConfig: Codable {
         }
     }
 
+    public static func mask(_ key: String) -> String {
+        guard key.count > 8 else { return "****" }
+        return String(key.prefix(4)) + "****" + String(key.suffix(4))
+    }
+
     // MARK: - File I/O
 
     public static var defaultURL: URL {

@@ -22,24 +22,31 @@ struct ConfigCommand: ParsableCommand {
         var key: String?
 
         func run() throws {
+            // Validate: --key requires --llm
+            if key != nil && llm == nil {
+                throw ValidationError("--key requires --llm to identify which provider the key belongs to.")
+            }
+
             var config = (try? CrashLensConfig.load()) ?? CrashLensConfig()
 
             if let llm {
-                config.defaultLLM = llm == "none" ? nil : llm
-                print("default_llm = \(llm)")
-            }
-
-            if let key, let llm {
-                switch llm.lowercased() {
-                case "claude": config.claudeKey = key
-                case "gemini": config.geminiKey = key
-                case "openai": config.openaiKey = key
-                default: throw ValidationError("Unknown LLM: \(llm). Use claude, gemini, or openai.")
+                // validate llm value if a key is being set
+                if let key {
+                    switch llm.lowercased() {
+                    case "claude": config.claudeKey = key
+                    case "gemini": config.geminiKey = key
+                    case "openai": config.openaiKey = key
+                    default: throw ValidationError("Unknown LLM: \(llm). Use claude, gemini, or openai.")
+                    }
                 }
-                print("\(llm)_key = ****")
+                config.defaultLLM = llm == "none" ? nil : llm
             }
 
             try config.save()
+
+            // print after save succeeds
+            if let llm { print("default_llm = \(llm)") }
+            if key != nil { print("\(llm ?? "")_key = ****") }
             print("✓ Saved to \(CrashLensConfig.defaultURL.path(percentEncoded: false))")
         }
     }
@@ -58,14 +65,9 @@ struct ConfigCommand: ParsableCommand {
             }
             print("Config: \(CrashLensConfig.defaultURL.path(percentEncoded: false))")
             print("default_llm: \(config.defaultLLM ?? "(none)")")
-            print("claude_key:  \(config.claudeKey.map(mask) ?? "(not set)")")
-            print("gemini_key:  \(config.geminiKey.map(mask) ?? "(not set)")")
-            print("openai_key:  \(config.openaiKey.map(mask) ?? "(not set)")")
-        }
-
-        private func mask(_ key: String) -> String {
-            guard key.count > 8 else { return "****" }
-            return String(key.prefix(4)) + "****" + String(key.suffix(4))
+            print("claude_key:  \(config.claudeKey.map(CrashLensConfig.mask) ?? "(not set)")")
+            print("gemini_key:  \(config.geminiKey.map(CrashLensConfig.mask) ?? "(not set)")")
+            print("openai_key:  \(config.openaiKey.map(CrashLensConfig.mask) ?? "(not set)")")
         }
     }
 }
