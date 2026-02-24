@@ -35,6 +35,25 @@ swift build -c release
 
 ## 사용법
 
+### 초기 설정 (최초 1회)
+
+```bash
+# 인터랙티브 설정
+crashlens init
+
+# 또는 비인터랙티브
+crashlens config set --llm claude --key sk-ant-...
+
+# 현재 설정 확인
+crashlens config show
+```
+
+설정 후 `--llm`, `--api-key` 플래그 없이 바로 실행 가능:
+
+```bash
+crashlens analyze --crash ./samples/crash_01.crash --out ./out
+```
+
 ### 크래시 로그 분석
 
 ```bash
@@ -135,6 +154,16 @@ Results: 5 passed, 0 failed, 5 total
 | `--api-key` | 없음 | API 키 (없으면 환경변수 사용) |
 | `--model` | provider 기본값 | 모델 오버라이드 (예: `gpt-5.2-codex`, `claude-opus-4-6`) |
 | `--no-redact` | 기본 켜짐 | 민감정보 마스킹 비활성화 |
+
+### 서브커맨드
+
+| 커맨드 | 설명 |
+|--------|------|
+| `analyze` | 크래시 로그 분석 (기본) |
+| `init` | 인터랙티브 초기 설정 |
+| `config set` | 비인터랙티브 설정 (`--llm`, `--key`) |
+| `config show` | 현재 설정 확인 (키 마스킹) |
+| `eval` | 골든셋 회귀 테스트 |
 
 **LLM별 환경변수:**
 
