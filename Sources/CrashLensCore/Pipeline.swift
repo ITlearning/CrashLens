@@ -17,12 +17,17 @@ public struct Pipeline: Sendable {
     }
 
     public func run(crashPath: String, logPath: String?, outputDir: String) async throws -> PipelineResult {
-        // 1. Read crash file
         let crashContent = try String(contentsOfFile: crashPath, encoding: .utf8)
+        let fileName = URL(fileURLWithPath: crashPath).lastPathComponent
+        return try await run(crashContent: crashContent, crashFileName: fileName, logPath: logPath, outputDir: outputDir)
+    }
+
+    public func run(crashContent: String, crashFileName: String = "<stdin>", logPath: String?, outputDir: String) async throws -> PipelineResult {
 
         // 2. Parse crash
         let crashParser = CrashParser()
         let parsedCrash = try crashParser.parse(crashContent)
+
 
         // 3. Parse logs (if provided)
         var logEvidence: [Evidence] = []
@@ -52,7 +57,7 @@ public struct Pipeline: Sendable {
         let now = ISO8601DateFormatter().string(from: Date())
         let facts = AnalysisFacts(
             input: InputInfo(
-                crashFile: URL(fileURLWithPath: crashPath).lastPathComponent,
+                crashFile: crashFileName,
                 logFile: logPath.map { URL(fileURLWithPath: $0).lastPathComponent },
                 generatedAt: now
             ),

@@ -8,8 +8,8 @@ struct AnalyzeCommand: AsyncParsableCommand {
         abstract: "Analyze a crash log and generate an RCA report."
     )
 
-    @Option(name: .long, help: "Path to .crash file")
-    var crash: String
+    @Option(name: .long, help: "Path to crash file (omit to read from stdin)")
+    var crash: String?
 
     @Option(name: .long, help: "Path to app log file (optional)")
     var logs: String?
@@ -38,30 +38,34 @@ struct AnalyzeCommand: AsyncParsableCommand {
             effectiveLLM = def
         }
 
-        guard FileManager.default.fileExists(atPath: crash) else {
-            throw ValidationError("Crash file not found: \(crash)")
-        }
         if let logs, !FileManager.default.fileExists(atPath: logs) {
             throw ValidationError("Log file not found: \(logs)")
         }
 
         let provider: (any LLMProvider)? = try resolveProvider(llm: effectiveLLM)
-
         let pipeline = Pipeline(llmProvider: provider, redact: redact)
 
         print("CrashLens v\(CrashLensCore.version)")
-        print("Analyzing: \(crash)")
+        if let crash { print("Analyzing: \(crash)") } else { print("Analyzing: <stdin>") }
         if let logs { print("Logs: \(logs)") }
         print("LLM: \(effectiveLLM)")
         print("Redaction: \(redact ? "enabled" : "disabled")")
         print("Output: \(out)")
         print("---")
 
-        let result = try await pipeline.run(
-            crashPath: crash,
-            logPath: logs,
-            outputDir: out
-        )
+        let result: PipelineResult
+        if let crash {
+            guard FileManager.default.fileExists(atPath: crash) else {
+                throw ValidationError("Crash file not found: \(crash)")
+            }
+            result = try await pipeline.run(crashPath: crash, logPath: logs, outputDir: out)
+        } else {
+            let stdinContent = String(bytes: FileHandle.standardInput.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            guard !stdinContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw ValidationError("No input: provide --crash <file> or pipe crash text via stdin.")
+            }
+            result = try await pipeline.run(crashContent: stdinContent, logPath: logs, outputDir: out)
+        }
 
         print("Exception: \(result.facts.crash.exceptionType ?? "unknown")")
         print("Triggered Thread: \(result.facts.crash.triggeredThread.map(String.init) ?? "unknown")")
