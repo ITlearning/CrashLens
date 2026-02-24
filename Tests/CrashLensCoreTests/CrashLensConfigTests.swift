@@ -41,4 +41,7 @@ import Foundation
     let loaded = try CrashLensConfig.load(from: fileURL)
     #expect(loaded.defaultLLM == "openai")
     #expect(loaded.openaiKey == "sk-oai")
+    let attrs = try FileManager.default.attributesOfItem(atPath: fileURL.path(percentEncoded: false))
+    let perms = attrs[.posixPermissions] as? Int
+    #expect(perms == 0o600)
 }

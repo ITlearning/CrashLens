@@ -6,7 +6,7 @@ public struct CrashLensConfig: Codable {
     public var geminiKey: String?
     public var openaiKey: String?
 
-    public init(defaultLLM: String?, claudeKey: String?, geminiKey: String?, openaiKey: String?) {
+    public init(defaultLLM: String? = nil, claudeKey: String? = nil, geminiKey: String? = nil, openaiKey: String? = nil) {
         self.defaultLLM = defaultLLM
         self.claudeKey = claudeKey
         self.geminiKey = geminiKey
@@ -42,6 +42,6 @@ public struct CrashLensConfig: Codable {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let data = try encoder.encode(self)
         try data.write(to: url, options: .atomic)
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path(percentEncoded: false))
     }
 }
